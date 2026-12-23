@@ -62,7 +62,7 @@
             Kualitas Air Reuse: NORMAL (Sesuai Baku Mutu)
           </h2>
           <p id="overallSubtitle" class="text-xs text-emerald-200/80">
-            Seluruh parameter (pH &amp; Conductivity) berada di dalam rentang aman untuk operasional cleaning area.
+            Seluruh parameter (pH, Conductivity, &amp; Temperatur Kolam Blowdown) berada di dalam rentang aman.
           </p>
         </div>
       </div>
@@ -139,14 +139,18 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
         <div>
           <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Ringkasan Periode Aktif</p>
-          <div class="grid grid-cols-2 gap-4 mt-4">
-            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <p class="text-[11px] text-slate-400">Rata-rata pH</p>
-              <p id="avgPh" class="text-xl font-bold text-slate-100 mt-0.5">6.98</p>
+          <div class="grid grid-cols-3 gap-2.5 mt-4">
+            <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+              <p class="text-[10px] text-slate-400">Rata² pH</p>
+              <p id="avgPh" class="text-lg font-bold text-slate-100 mt-0.5">6.98</p>
             </div>
-            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <p class="text-[11px] text-slate-400">Rata-rata Cond.</p>
-              <p id="avgCond" class="text-xl font-bold text-slate-100 mt-0.5">825 <span class="text-xs font-normal text-slate-400">µS/cm</span></p>
+            <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+              <p class="text-[10px] text-slate-400">Rata² Cond.</p>
+              <p id="avgCond" class="text-lg font-bold text-slate-100 mt-0.5">825 <span class="text-[10px] font-normal text-slate-400">µS/cm</span></p>
+            </div>
+            <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+              <p class="text-[10px] text-slate-400">Temp. Blowdown</p>
+              <p id="valTemp" class="text-lg font-bold text-amber-300 mt-0.5">38.5 <span class="text-[10px] font-normal text-slate-400">°C</span></p>
             </div>
           </div>
         </div>
@@ -160,7 +164,7 @@
 
     <!-- Filter Grafik -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-      <h3 class="text-base font-semibold text-white">Tren Kualitas Air Reuse</h3>
+      <h3 class="text-base font-semibold text-white">Tren Kualitas Air Reuse &amp; Kolam Blowdown</h3>
       <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl">
         <button onclick="switchRange('1d')" id="btn-1d" class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white transition">1 Hari</button>
         <button onclick="switchRange('7d')" id="btn-7d" class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">7 Hari</button>
@@ -169,11 +173,11 @@
     </div>
 
     <!-- Charts Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
-          <h4 class="text-sm font-semibold text-slate-200">Grafik pH Air Reuse (Batas: 6.0 – 9.0)</h4>
-          <span class="text-[11px] text-slate-400">Real-time Dummy</span>
+          <h4 class="text-sm font-semibold text-slate-200">pH Air Reuse (6.0 – 9.0)</h4>
+          <span class="text-[11px] text-slate-400">Dummy</span>
         </div>
         <div class="h-64">
           <canvas id="chartPh"></canvas>
@@ -182,11 +186,21 @@
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
-          <h4 class="text-sm font-semibold text-slate-200">Grafik Conductivity (µS/cm) (Max: &lt; 1000)</h4>
-          <span class="text-[11px] text-slate-400">Real-time Dummy</span>
+          <h4 class="text-sm font-semibold text-slate-200">Conductivity (&lt; 1000 µS/cm)</h4>
+          <span class="text-[11px] text-slate-400">Dummy</span>
         </div>
         <div class="h-64">
           <canvas id="chartCond"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-semibold text-slate-200">Temp. Kolam Blowdown (°C)</h4>
+          <span class="text-[11px] text-amber-300">Max 45 °C</span>
+        </div>
+        <div class="h-64">
+          <canvas id="chartTemp"></canvas>
         </div>
       </div>
     </div>
@@ -204,10 +218,11 @@
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider">
             <tr>
-              <th class="px-5 py-3">Waktu Sampling</th>
+              <th class="px-5 py-3">Tanggal / Waktu Input</th>
               <th class="px-5 py-3">Sumber / Titik</th>
               <th class="px-5 py-3">pH (6–9)</th>
               <th class="px-5 py-3">Conductivity (&lt;1000 µS/cm)</th>
+              <th class="px-5 py-3">Temp. Kolam Blowdown (°C)</th>
               <th class="px-5 py-3">Status</th>
               <th class="px-5 py-3">Keterangan</th>
             </tr>
@@ -229,6 +244,11 @@
       </div>
       <form id="manualForm" onsubmit="submitManualData(event)" class="space-y-4">
         <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Tanggal Input</label>
+          <input type="datetime-local" id="inputDate" required
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Nilai pH (Standar: 6.0 – 9.0)</label>
           <input type="number" step="0.01" id="inputPh" required placeholder="Contoh: 6.97"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
@@ -236,6 +256,11 @@
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Conductivity µS/cm (Standar: &lt; 1000)</label>
           <input type="number" step="1" id="inputCond" required placeholder="Contoh: 827"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Temperatur Kolam Blowdown (°C)</label>
+          <input type="number" step="0.1" id="inputTemp" required placeholder="Contoh: 38.5"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
         </div>
         <div>
@@ -252,23 +277,29 @@
   </div>
 
   <script>
-    // Konfigurasi Threshold Air Reuse
     const LIMITS = {
       phMin: 6.0,
       phMax: 9.0,
-      condMax: 1000
+      condMax: 1000,
+      tempMax: 45.0
     };
 
     let currentRange = '1d';
     let simulateAlert = false;
     let chartPhInstance = null;
     let chartCondInstance = null;
+    let chartTempInstance = null;
 
-    // Generate dummy dataset
+    function formatDateTimeLocal(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
     function generateData(range) {
       const labels = [];
       const phData = [];
       const condData = [];
+      const tempData = [];
       const now = new Date();
       let count = range === '1d' ? 12 : range === '7d' ? 7 : 15;
 
@@ -282,42 +313,48 @@
           labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
         }
 
-        // Titik terakhir selalu presisi sesuai input user (6.97 & 827) jika tidak sedang simulasi alert
         if (i === 0 && !simulateAlert) {
           phData.push(6.97);
           condData.push(827);
+          tempData.push(38.5);
         } else if (i === 0 && simulateAlert) {
           phData.push(9.35);
           condData.push(1140);
+          tempData.push(48.2);
         } else {
           phData.push(Number((6.95 + (Math.random() - 0.5) * 0.45).toFixed(2)));
           condData.push(Math.round(820 + (Math.random() - 0.5) * 90));
+          tempData.push(Number((38.4 + (Math.random() - 0.5) * 2.2).toFixed(1)));
         }
       }
-      return { labels, phData, condData };
+      return { labels, phData, condData, tempData };
     }
 
     let logs = [
-      { time: new Date().toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.97, cond: 827, note: 'Data baseline aktual' },
-      { time: new Date(Date.now() - 3600000 * 2).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.04, cond: 815, note: 'Auto sampling dummy' },
-      { time: new Date(Date.now() - 3600000 * 4).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.89, cond: 842, note: 'Auto sampling dummy' },
-      { time: new Date(Date.now() - 3600000 * 6).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.12, cond: 798, note: 'Auto sampling dummy' },
-      { time: new Date(Date.now() - 3600000 * 8).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.95, cond: 834, note: 'Auto sampling dummy' }
+      { time: new Date().toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.97, cond: 827, temp: 38.5, note: 'Data baseline aktual' },
+      { time: new Date(Date.now() - 3600000 * 2).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.04, cond: 815, temp: 38.2, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 4).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.89, cond: 842, temp: 39.1, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 6).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.12, cond: 798, temp: 37.8, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 8).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.95, cond: 834, temp: 38.7, note: 'Auto sampling dummy' }
     ];
 
-    function updateKPIs(ph, cond, phArr, condArr) {
+    function updateKPIs(ph, cond, phArr, condArr, temp = null) {
       document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID', {
         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
       });
 
+      const activeTemp = temp !== null ? temp : (logs.length > 0 ? logs[0].temp : 38.5);
+      const tempOk = activeTemp <= LIMITS.tempMax;
+      const tempEl = document.getElementById('valTemp');
+      tempEl.innerHTML = `${Number(activeTemp).toFixed(1)} <span class="text-[10px] font-normal text-slate-400">°C</span>`;
+      tempEl.className = `text-lg font-bold mt-0.5 ${tempOk ? 'text-amber-300' : 'text-rose-400'}`;
+
       const phOk = ph >= LIMITS.phMin && ph <= LIMITS.phMax;
       const condOk = cond < LIMITS.condMax;
 
-      // pH Card
       document.getElementById('valPh').textContent = ph.toFixed(2);
       const badgePh = document.getElementById('badgePh');
       const barPh = document.getElementById('barPh');
-      // Skala visual bar 4.0 sampai 10.0
       const phPct = Math.max(0, Math.min(100, ((ph - 4) / 6) * 100));
       barPh.style.width = `${phPct}%`;
 
@@ -331,7 +368,6 @@
         barPh.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
       }
 
-      // Cond Card
       document.getElementById('valCond').textContent = Math.round(cond);
       const condPct = Math.max(0, Math.min(100, (cond / LIMITS.condMax) * 100));
       document.getElementById('barCond').style.width = `${condPct}%`;
@@ -351,39 +387,37 @@
         barCond.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
       }
 
-      // Overall Banner
       const banner = document.getElementById('overallBanner');
       const icon = document.getElementById('overallIcon');
       const title = document.getElementById('overallTitle');
       const subtitle = document.getElementById('overallSubtitle');
       const dot = document.getElementById('liveIndicator');
 
-      if (phOk && condOk) {
+      if (phOk && condOk && tempOk) {
         banner.className = 'rounded-xl p-4 border bg-emerald-500/10 border-emerald-500/30 flex items-center justify-between flex-wrap gap-3';
         icon.className = 'h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl font-bold';
         icon.textContent = '✓';
         title.className = 'text-sm sm:text-base font-semibold text-emerald-300';
         title.textContent = 'Kualitas Air Reuse: NORMAL (Sesuai Baku Mutu)';
         subtitle.className = 'text-xs text-emerald-200/80';
-        subtitle.textContent = 'Seluruh parameter (pH & Conductivity) berada di dalam rentang aman untuk operasional cleaning area.';
+        subtitle.textContent = 'Seluruh parameter (pH, Conductivity, & Temperatur Kolam Blowdown) berada di dalam rentang aman.';
         dot.className = 'h-3 w-3 rounded-full bg-emerald-400 pulse-dot';
       } else {
         banner.className = 'rounded-xl p-4 border bg-rose-500/15 border-rose-500/40 flex items-center justify-between flex-wrap gap-3';
         icon.className = 'h-10 w-10 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 text-xl font-bold';
         icon.textContent = '!';
         title.className = 'text-sm sm:text-base font-semibold text-rose-300';
-        title.textContent = 'PERINGATAN: Parameter Air Reuse Melebihi Batas Aman!';
+        title.textContent = 'PERINGATAN: Parameter Air Reuse / Blowdown Melebihi Batas Aman!';
         subtitle.className = 'text-xs text-rose-200/90';
         subtitle.textContent = 'Segera lakukan pengecekan ulang di titik sampling & koordinasikan tindakan korektif.';
         dot.className = 'h-3 w-3 rounded-full bg-rose-500 pulse-dot';
       }
 
-      // Averages
       if (phArr && condArr) {
         const avgPh = phArr.reduce((a, b) => a + b, 0) / phArr.length;
         const avgCond = condArr.reduce((a, b) => a + b, 0) / condArr.length;
         document.getElementById('avgPh').textContent = avgPh.toFixed(2);
-        document.getElementById('avgCond').innerHTML = `${Math.round(avgCond)} <span class="text-xs font-normal text-slate-400">µS/cm</span>`;
+        document.getElementById('avgCond').innerHTML = `${Math.round(avgCond)} <span class="text-[10px] font-normal text-slate-400">µS/cm</span>`;
 
         const okCount = phArr.filter((v, idx) => v >= LIMITS.phMin && v <= LIMITS.phMax && condArr[idx] < LIMITS.condMax).length;
         const rate = ((okCount / phArr.length) * 100).toFixed(0);
@@ -406,7 +440,6 @@
         }
       };
 
-      // Chart pH
       if (chartPhInstance) chartPhInstance.destroy();
       const ctxPh = document.getElementById('chartPh').getContext('2d');
       chartPhInstance = new Chart(ctxPh, {
@@ -451,7 +484,6 @@
         }
       });
 
-      // Chart Conductivity
       if (chartCondInstance) chartCondInstance.destroy();
       const ctxCond = document.getElementById('chartCond').getContext('2d');
       chartCondInstance = new Chart(ctxCond, {
@@ -470,7 +502,7 @@
               pointRadius: 3
             },
             {
-              label: 'Batas Maks (1000 µS/cm)',
+              label: 'Batas Maks (1000)',
               data: Array(data.labels.length).fill(LIMITS.condMax),
               borderColor: 'rgba(244, 63, 94, 0.8)',
               borderDash: [6, 6],
@@ -487,6 +519,42 @@
           }
         }
       });
+
+      if (chartTempInstance) chartTempInstance.destroy();
+      const ctxTemp = document.getElementById('chartTemp').getContext('2d');
+      chartTempInstance = new Chart(ctxTemp, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'Temp. Blowdown (°C)',
+              data: data.tempData,
+              borderColor: '#fbbf24',
+              backgroundColor: 'rgba(251, 191, 36, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3
+            },
+            {
+              label: `Batas Maks (${LIMITS.tempMax} °C)`,
+              data: Array(data.labels.length).fill(LIMITS.tempMax),
+              borderColor: 'rgba(244, 63, 94, 0.8)',
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: { ...commonOptions.scales.y, min: 30, max: 55 }
+          }
+        }
+      });
     }
 
     function renderTable() {
@@ -495,7 +563,7 @@
       document.getElementById('logCount').textContent = logs.length;
 
       logs.forEach(item => {
-        const isOk = item.ph >= LIMITS.phMin && item.ph <= LIMITS.phMax && item.cond < LIMITS.condMax;
+        const isOk = item.ph >= LIMITS.phMin && item.ph <= LIMITS.phMax && item.cond < LIMITS.condMax && item.temp <= LIMITS.tempMax;
         const badge = isOk
           ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">AMAN</span>'
           : '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">OUT OF SPEC</span>';
@@ -507,6 +575,7 @@
           <td class="px-5 py-3 font-medium text-white">${item.source}</td>
           <td class="px-5 py-3 font-semibold ${item.ph >= 6 && item.ph <= 9 ? 'text-emerald-300' : 'text-rose-400'}">${item.ph.toFixed(2)}</td>
           <td class="px-5 py-3 font-semibold ${item.cond < 1000 ? 'text-sky-300' : 'text-rose-400'}">${Math.round(item.cond)}</td>
+          <td class="px-5 py-3 font-semibold ${item.temp <= LIMITS.tempMax ? 'text-amber-300' : 'text-rose-400'}">${Number(item.temp).toFixed(1)} °C</td>
           <td class="px-5 py-3">${badge}</td>
           <td class="px-5 py-3 text-xs text-slate-400">${item.note}</td>
         `;
@@ -534,6 +603,7 @@
     }
 
     function openModal() {
+      document.getElementById('inputDate').value = formatDateTimeLocal(new Date());
       document.getElementById('inputModal').classList.remove('hidden');
       document.getElementById('inputModal').classList.add('flex');
     }
@@ -545,32 +615,42 @@
 
     function submitManualData(e) {
       e.preventDefault();
+      const dateVal = document.getElementById('inputDate').value;
+      const formattedTime = dateVal ? new Date(dateVal).toLocaleString('id-ID') : new Date().toLocaleString('id-ID');
+      const shortLabel = dateVal ? new Date(dateVal).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Baru';
       const ph = parseFloat(document.getElementById('inputPh').value);
       const cond = parseFloat(document.getElementById('inputCond').value);
+      const temp = parseFloat(document.getElementById('inputTemp').value);
       const note = document.getElementById('inputNote').value.trim() || 'Input manual operator';
 
       logs.unshift({
-        time: new Date().toLocaleString('id-ID'),
+        time: formattedTime,
         source: 'Air Reuse - Cleaning Area',
         ph,
         cond,
+        temp,
         note
       });
 
-      updateKPIs(ph, cond, logs.map(l => l.ph), logs.map(l => l.cond));
+      updateKPIs(ph, cond, logs.map(l => l.ph), logs.map(l => l.cond), temp);
       renderTable();
 
-      if (chartPhInstance && chartCondInstance) {
-        chartPhInstance.data.labels.push('Baru');
+      if (chartPhInstance && chartCondInstance && chartTempInstance) {
+        chartPhInstance.data.labels.push(shortLabel);
         chartPhInstance.data.datasets[0].data.push(ph);
         chartPhInstance.data.datasets[1].data.push(LIMITS.phMax);
         chartPhInstance.data.datasets[2].data.push(LIMITS.phMin);
         chartPhInstance.update();
 
-        chartCondInstance.data.labels.push('Baru');
+        chartCondInstance.data.labels.push(shortLabel);
         chartCondInstance.data.datasets[0].data.push(cond);
         chartCondInstance.data.datasets[1].data.push(LIMITS.condMax);
         chartCondInstance.update();
+
+        chartTempInstance.data.labels.push(shortLabel);
+        chartTempInstance.data.datasets[0].data.push(temp);
+        chartTempInstance.data.datasets[1].data.push(LIMITS.tempMax);
+        chartTempInstance.update();
       }
 
       document.getElementById('manualForm').reset();
@@ -581,12 +661,12 @@
       const data = generateData(currentRange);
       const latestPh = data.phData[data.phData.length - 1];
       const latestCond = data.condData[data.condData.length - 1];
-      updateKPIs(latestPh, latestCond, data.phData, data.condData);
+      const latestTemp = data.tempData[data.tempData.length - 1];
+      updateKPIs(latestPh, latestCond, data.phData, data.condData, latestTemp);
       renderCharts(data);
       renderTable();
     }
 
-    // Init
     refreshDashboard();
   </script>
 </body>

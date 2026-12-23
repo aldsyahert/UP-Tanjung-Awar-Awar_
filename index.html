@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Kualitas Air Reuse — Cleaning Area</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <!-- Navbar -->
+  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="h-3 w-3 rounded-full bg-emerald-400 pulse-dot" id="liveIndicator"></span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+            Monitoring Kualitas Air Reuse
+          </h1>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            Cleaning Area
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">
+          PLTU Tanjung Awar-Awar · Coal Handling Facility &nbsp;|&nbsp; Update terakhir: <span id="lastUpdate" class="text-slate-200 font-medium">--</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnSimulateAlert" onclick="toggleAlertSimulation()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition">
+          Test Simulasi Out-of-Spec
+        </button>
+        <button onclick="openModal()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow transition">
+          + Input Data Manual
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Banner Status Keseluruhan -->
+    <div id="overallBanner" class="rounded-xl p-4 border bg-emerald-500/10 border-emerald-500/30 flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-3">
+        <div id="overallIcon" class="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl font-bold">
+          ✓
+        </div>
+        <div>
+          <h2 id="overallTitle" class="text-sm sm:text-base font-semibold text-emerald-300">
+            Kualitas Air Reuse: NORMAL (Sesuai Baku Mutu)
+          </h2>
+          <p id="overallSubtitle" class="text-xs text-emerald-200/80">
+            Seluruh parameter (pH &amp; Conductivity) berada di dalam rentang aman untuk operasional cleaning area.
+          </p>
+        </div>
+      </div>
+      <div class="text-xs text-slate-300 bg-slate-900/70 px-3 py-1.5 rounded-lg border border-slate-700">
+        Mode: <span class="font-semibold text-sky-400">Simulasi Live (Dummy)</span>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <!-- Card pH -->
+      <div id="cardPh" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">pH Air Reuse</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span id="valPh" class="text-4xl font-bold text-white">6.97</span>
+              <span class="text-sm text-slate-400">pH</span>
+            </div>
+          </div>
+          <span id="badgePh" class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            AMAN
+          </span>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex justify-between text-xs text-slate-400 mb-1">
+            <span>Batas Bawah: 6.0</span>
+            <span>Ideal: 7.0</span>
+            <span>Batas Atas: 9.0</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden relative">
+            <div class="absolute inset-y-0 left-[25%] right-[25%] bg-emerald-500/30"></div>
+            <div id="barPh" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 49.5%;"></div>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">
+            Standar Baku Mutu: <span class="text-slate-200 font-semibold">6.0 – 9.0</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Card Conductivity -->
+      <div id="cardCond" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Conductivity (Daya Hantar Listrik)</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span id="valCond" class="text-4xl font-bold text-white">827</span>
+              <span class="text-sm text-slate-400">µS/cm</span>
+            </div>
+          </div>
+          <span id="badgeCond" class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            AMAN
+          </span>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex justify-between text-xs text-slate-400 mb-1">
+            <span>0 µS/cm</span>
+            <span id="condPercent">82.7% dari batas</span>
+            <span>Max: 1000</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="barCond" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width: 82.7%;"></div>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">
+            Standar Baku Mutu: <span class="text-slate-200 font-semibold">&lt; 1000 µS/cm</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Card Ringkasan Operasional -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Ringkasan Periode Aktif</p>
+          <div class="grid grid-cols-2 gap-4 mt-4">
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+              <p class="text-[11px] text-slate-400">Rata-rata pH</p>
+              <p id="avgPh" class="text-xl font-bold text-slate-100 mt-0.5">6.98</p>
+            </div>
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+              <p class="text-[11px] text-slate-400">Rata-rata Cond.</p>
+              <p id="avgCond" class="text-xl font-bold text-slate-100 mt-0.5">825 <span class="text-xs font-normal text-slate-400">µS/cm</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Kepatuhan Baku Mutu:</span>
+          <span id="complianceRate" class="font-bold text-emerald-400">100%</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Filter Grafik -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+      <h3 class="text-base font-semibold text-white">Tren Kualitas Air Reuse</h3>
+      <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl">
+        <button onclick="switchRange('1d')" id="btn-1d" class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white transition">1 Hari</button>
+        <button onclick="switchRange('7d')" id="btn-7d" class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">7 Hari</button>
+        <button onclick="switchRange('30d')" id="btn-30d" class="range-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">30 Hari</button>
+      </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-semibold text-slate-200">Grafik pH Air Reuse (Batas: 6.0 – 9.0)</h4>
+          <span class="text-[11px] text-slate-400">Real-time Dummy</span>
+        </div>
+        <div class="h-64">
+          <canvas id="chartPh"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-semibold text-slate-200">Grafik Conductivity (µS/cm) (Max: &lt; 1000)</h4>
+          <span class="text-[11px] text-slate-400">Real-time Dummy</span>
+        </div>
+        <div class="h-64">
+          <canvas id="chartCond"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Log Riwayat -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-semibold text-white">Log Riwayat Pengecekan Air Reuse</h3>
+          <p class="text-xs text-slate-400">Catatan sampling berkala &amp; input manual operator lapangan</p>
+        </div>
+        <span class="text-xs text-slate-400">Menampilkan <span id="logCount" class="text-slate-200 font-semibold">0</span> data terbaru</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="px-5 py-3">Waktu Sampling</th>
+              <th class="px-5 py-3">Sumber / Titik</th>
+              <th class="px-5 py-3">pH (6–9)</th>
+              <th class="px-5 py-3">Conductivity (&lt;1000 µS/cm)</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody" class="divide-y divide-slate-800 text-slate-300">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Input Manual -->
+  <div id="inputModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Input Data Air Reuse</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="manualForm" onsubmit="submitManualData(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Nilai pH (Standar: 6.0 – 9.0)</label>
+          <input type="number" step="0.01" id="inputPh" required placeholder="Contoh: 6.97"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Conductivity µS/cm (Standar: &lt; 1000)</label>
+          <input type="number" step="1" id="inputCond" required placeholder="Contoh: 827"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Keterangan / Nama Petugas</label>
+          <input type="text" id="inputNote" placeholder="Contoh: Sampling shift pagi CCR"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-500">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Konfigurasi Threshold Air Reuse
+    const LIMITS = {
+      phMin: 6.0,
+      phMax: 9.0,
+      condMax: 1000
+    };
+
+    let currentRange = '1d';
+    let simulateAlert = false;
+    let chartPhInstance = null;
+    let chartCondInstance = null;
+
+    // Generate dummy dataset
+    function generateData(range) {
+      const labels = [];
+      const phData = [];
+      const condData = [];
+      const now = new Date();
+      let count = range === '1d' ? 12 : range === '7d' ? 7 : 15;
+
+      for (let i = count - 1; i >= 0; i--) {
+        const d = new Date(now);
+        if (range === '1d') {
+          d.setHours(now.getHours() - i * 2);
+          labels.push(d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+        } else {
+          d.setDate(now.getDate() - (range === '7d' ? i : i * 2));
+          labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+        }
+
+        // Titik terakhir selalu presisi sesuai input user (6.97 & 827) jika tidak sedang simulasi alert
+        if (i === 0 && !simulateAlert) {
+          phData.push(6.97);
+          condData.push(827);
+        } else if (i === 0 && simulateAlert) {
+          phData.push(9.35);
+          condData.push(1140);
+        } else {
+          phData.push(Number((6.95 + (Math.random() - 0.5) * 0.45).toFixed(2)));
+          condData.push(Math.round(820 + (Math.random() - 0.5) * 90));
+        }
+      }
+      return { labels, phData, condData };
+    }
+
+    let logs = [
+      { time: new Date().toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.97, cond: 827, note: 'Data baseline aktual' },
+      { time: new Date(Date.now() - 3600000 * 2).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.04, cond: 815, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 4).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.89, cond: 842, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 6).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 7.12, cond: 798, note: 'Auto sampling dummy' },
+      { time: new Date(Date.now() - 3600000 * 8).toLocaleString('id-ID'), source: 'Air Reuse - Cleaning Area', ph: 6.95, cond: 834, note: 'Auto sampling dummy' }
+    ];
+
+    function updateKPIs(ph, cond, phArr, condArr) {
+      document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+
+      const phOk = ph >= LIMITS.phMin && ph <= LIMITS.phMax;
+      const condOk = cond < LIMITS.condMax;
+
+      // pH Card
+      document.getElementById('valPh').textContent = ph.toFixed(2);
+      const badgePh = document.getElementById('badgePh');
+      const barPh = document.getElementById('barPh');
+      // Skala visual bar 4.0 sampai 10.0
+      const phPct = Math.max(0, Math.min(100, ((ph - 4) / 6) * 100));
+      barPh.style.width = `${phPct}%`;
+
+      if (phOk) {
+        badgePh.textContent = 'AMAN';
+        badgePh.className = 'px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        barPh.className = 'h-full bg-emerald-400 rounded-full transition-all duration-500';
+      } else {
+        badgePh.textContent = 'OUT OF SPEC';
+        badgePh.className = 'px-2.5 py-1 text-xs font-bold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        barPh.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+      }
+
+      // Cond Card
+      document.getElementById('valCond').textContent = Math.round(cond);
+      const condPct = Math.max(0, Math.min(100, (cond / LIMITS.condMax) * 100));
+      document.getElementById('barCond').style.width = `${condPct}%`;
+      document.getElementById('condPercent').textContent = `${((cond / LIMITS.condMax) * 100).toFixed(1)}% dari batas`;
+      const badgeCond = document.getElementById('badgeCond');
+      const barCond = document.getElementById('barCond');
+
+      if (condOk) {
+        badgeCond.textContent = 'AMAN';
+        badgeCond.className = 'px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        barCond.className = cond > 850
+          ? 'h-full bg-amber-400 rounded-full transition-all duration-500'
+          : 'h-full bg-sky-400 rounded-full transition-all duration-500';
+      } else {
+        badgeCond.textContent = 'TINGGI';
+        badgeCond.className = 'px-2.5 py-1 text-xs font-bold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        barCond.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+      }
+
+      // Overall Banner
+      const banner = document.getElementById('overallBanner');
+      const icon = document.getElementById('overallIcon');
+      const title = document.getElementById('overallTitle');
+      const subtitle = document.getElementById('overallSubtitle');
+      const dot = document.getElementById('liveIndicator');
+
+      if (phOk && condOk) {
+        banner.className = 'rounded-xl p-4 border bg-emerald-500/10 border-emerald-500/30 flex items-center justify-between flex-wrap gap-3';
+        icon.className = 'h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl font-bold';
+        icon.textContent = '✓';
+        title.className = 'text-sm sm:text-base font-semibold text-emerald-300';
+        title.textContent = 'Kualitas Air Reuse: NORMAL (Sesuai Baku Mutu)';
+        subtitle.className = 'text-xs text-emerald-200/80';
+        subtitle.textContent = 'Seluruh parameter (pH & Conductivity) berada di dalam rentang aman untuk operasional cleaning area.';
+        dot.className = 'h-3 w-3 rounded-full bg-emerald-400 pulse-dot';
+      } else {
+        banner.className = 'rounded-xl p-4 border bg-rose-500/15 border-rose-500/40 flex items-center justify-between flex-wrap gap-3';
+        icon.className = 'h-10 w-10 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 text-xl font-bold';
+        icon.textContent = '!';
+        title.className = 'text-sm sm:text-base font-semibold text-rose-300';
+        title.textContent = 'PERINGATAN: Parameter Air Reuse Melebihi Batas Aman!';
+        subtitle.className = 'text-xs text-rose-200/90';
+        subtitle.textContent = 'Segera lakukan pengecekan ulang di titik sampling & koordinasikan tindakan korektif.';
+        dot.className = 'h-3 w-3 rounded-full bg-rose-500 pulse-dot';
+      }
+
+      // Averages
+      if (phArr && condArr) {
+        const avgPh = phArr.reduce((a, b) => a + b, 0) / phArr.length;
+        const avgCond = condArr.reduce((a, b) => a + b, 0) / condArr.length;
+        document.getElementById('avgPh').textContent = avgPh.toFixed(2);
+        document.getElementById('avgCond').innerHTML = `${Math.round(avgCond)} <span class="text-xs font-normal text-slate-400">µS/cm</span>`;
+
+        const okCount = phArr.filter((v, idx) => v >= LIMITS.phMin && v <= LIMITS.phMax && condArr[idx] < LIMITS.condMax).length;
+        const rate = ((okCount / phArr.length) * 100).toFixed(0);
+        const compEl = document.getElementById('complianceRate');
+        compEl.textContent = `${rate}%`;
+        compEl.className = rate == 100 ? 'font-bold text-emerald-400' : 'font-bold text-amber-400';
+      }
+    }
+
+    function renderCharts(data) {
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+          y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
+        }
+      };
+
+      // Chart pH
+      if (chartPhInstance) chartPhInstance.destroy();
+      const ctxPh = document.getElementById('chartPh').getContext('2d');
+      chartPhInstance = new Chart(ctxPh, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'pH Aktual',
+              data: data.phData,
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3
+            },
+            {
+              label: 'Batas Atas (9.0)',
+              data: Array(data.labels.length).fill(LIMITS.phMax),
+              borderColor: 'rgba(244, 63, 94, 0.7)',
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0
+            },
+            {
+              label: 'Batas Bawah (6.0)',
+              data: Array(data.labels.length).fill(LIMITS.phMin),
+              borderColor: 'rgba(244, 63, 94, 0.7)',
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: { ...commonOptions.scales.y, min: 5, max: 10 }
+          }
+        }
+      });
+
+      // Chart Conductivity
+      if (chartCondInstance) chartCondInstance.destroy();
+      const ctxCond = document.getElementById('chartCond').getContext('2d');
+      chartCondInstance = new Chart(ctxCond, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'Conductivity (µS/cm)',
+              data: data.condData,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3
+            },
+            {
+              label: 'Batas Maks (1000 µS/cm)',
+              data: Array(data.labels.length).fill(LIMITS.condMax),
+              borderColor: 'rgba(244, 63, 94, 0.8)',
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: { ...commonOptions.scales.y, min: 600, max: 1200 }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('logTableBody');
+      tbody.innerHTML = '';
+      document.getElementById('logCount').textContent = logs.length;
+
+      logs.forEach(item => {
+        const isOk = item.ph >= LIMITS.phMin && item.ph <= LIMITS.phMax && item.cond < LIMITS.condMax;
+        const badge = isOk
+          ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">AMAN</span>'
+          : '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">OUT OF SPEC</span>';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/50 transition';
+        tr.innerHTML = `
+          <td class="px-5 py-3 text-xs whitespace-nowrap">${item.time}</td>
+          <td class="px-5 py-3 font-medium text-white">${item.source}</td>
+          <td class="px-5 py-3 font-semibold ${item.ph >= 6 && item.ph <= 9 ? 'text-emerald-300' : 'text-rose-400'}">${item.ph.toFixed(2)}</td>
+          <td class="px-5 py-3 font-semibold ${item.cond < 1000 ? 'text-sky-300' : 'text-rose-400'}">${Math.round(item.cond)}</td>
+          <td class="px-5 py-3">${badge}</td>
+          <td class="px-5 py-3 text-xs text-slate-400">${item.note}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function switchRange(range) {
+      currentRange = range;
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.className = 'range-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      });
+      document.getElementById(`btn-${range}`).className = 'range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white transition';
+      refreshDashboard();
+    }
+
+    function toggleAlertSimulation() {
+      simulateAlert = !simulateAlert;
+      const btn = document.getElementById('btnSimulateAlert');
+      btn.textContent = simulateAlert ? 'Kembali ke Normal' : 'Test Simulasi Out-of-Spec';
+      btn.className = simulateAlert
+        ? 'px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition'
+        : 'px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition';
+      refreshDashboard();
+    }
+
+    function openModal() {
+      document.getElementById('inputModal').classList.remove('hidden');
+      document.getElementById('inputModal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('inputModal').classList.add('hidden');
+      document.getElementById('inputModal').classList.remove('flex');
+    }
+
+    function submitManualData(e) {
+      e.preventDefault();
+      const ph = parseFloat(document.getElementById('inputPh').value);
+      const cond = parseFloat(document.getElementById('inputCond').value);
+      const note = document.getElementById('inputNote').value.trim() || 'Input manual operator';
+
+      logs.unshift({
+        time: new Date().toLocaleString('id-ID'),
+        source: 'Air Reuse - Cleaning Area',
+        ph,
+        cond,
+        note
+      });
+
+      updateKPIs(ph, cond, logs.map(l => l.ph), logs.map(l => l.cond));
+      renderTable();
+
+      if (chartPhInstance && chartCondInstance) {
+        chartPhInstance.data.labels.push('Baru');
+        chartPhInstance.data.datasets[0].data.push(ph);
+        chartPhInstance.data.datasets[1].data.push(LIMITS.phMax);
+        chartPhInstance.data.datasets[2].data.push(LIMITS.phMin);
+        chartPhInstance.update();
+
+        chartCondInstance.data.labels.push('Baru');
+        chartCondInstance.data.datasets[0].data.push(cond);
+        chartCondInstance.data.datasets[1].data.push(LIMITS.condMax);
+        chartCondInstance.update();
+      }
+
+      document.getElementById('manualForm').reset();
+      closeModal();
+    }
+
+    function refreshDashboard() {
+      const data = generateData(currentRange);
+      const latestPh = data.phData[data.phData.length - 1];
+      const latestCond = data.condData[data.condData.length - 1];
+      updateKPIs(latestPh, latestCond, data.phData, data.condData);
+      renderCharts(data);
+      renderTable();
+    }
+
+    // Init
+    refreshDashboard();
+  </script>
+</body>
+</html>
